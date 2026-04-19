@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Điều Khiển Xe AGV - E-Ra</title>
+
+<!-- THƯ VIỆN ERA -->
+<script src="https://download.eoh.io/e-ra-widget/latest/e-ra-widget.js"></script>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+body{
+    background:#0f172a;
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+.container{
+    width:1000px;
+    height:600px;
+    background:#1e293b;
+    border-radius:20px;
+    display:flex;
+    overflow:hidden;
+    box-shadow:0 0 20px rgba(0,0,0,0.5);
+}
+.control{
+    width:45%;
+    padding:30px;
+    border-right:2px solid #334155;
+}
+.control h1{
+    text-align:center;
+    margin-bottom:25px;
+    color:#38bdf8;
+}
+.btn{
+    width:120px;
+    height:55px;
+    border:none;
+    border-radius:12px;
+    margin:8px;
+    font-size:18px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.2s;
+}
+.btn:hover{
+    transform:scale(1.05);
+}
+.start{background:#22c55e;color:white;}
+.stop{background:#ef4444;color:white;}
+.move{background:#3b82f6;color:white;}
+.layout{
+    text-align:center;
+    margin-top:20px;
+}
+.monitor{
+    width:55%;
+    padding:25px;
+}
+.monitor h2{
+    color:#facc15;
+    margin-bottom:15px;
+}
+.screen{
+    background:black;
+    color:#00ff00;
+    padding:15px;
+    height:500px;
+    border-radius:12px;
+    overflow-y:auto;
+    font-family:monospace;
+    font-size:16px;
+}
+.line{
+    margin-bottom:8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="control">
+<h1>🚗 Bảng Điều Khiển AGV</h1>
+
+<div class="layout">
+<button class="btn start" onclick="startSystem()">START</button>
+<button class="btn stop" onclick="stopSystem()">STOP</button>
+</div>
+
+<div class="layout" style="margin-top:40px;">
+<button class="btn move" onclick="sendMove(1,'MỨC 1','TIẾN')">⬆ TIẾN</button><br>
+<button class="btn move" onclick="sendMove(3,'MỨC 3','TRÁI')">⬅ TRÁI</button>
+<button class="btn move" onclick="sendMove(4,'MỨC 4','PHẢI')">PHẢI ➡</button><br>
+<button class="btn move" onclick="sendMove(2,'MỨC 2','LÙI')">⬇ LÙI</button>
+</div>
+
+</div>
+
+<div class="monitor">
+<h2>📟 Màn Hình Giám Sát</h2>
+<div class="screen" id="screen">
+<div class="line">HỆ THỐNG CHƯA KHỞI ĐỘNG...</div>
+</div>
+</div>
+
+</div>
+
+<script>
+/* ===============================
+   KHỞI TẠO ERA
+================================= */
+const eraWidget = new EraWidget();
+
+eraWidget.init({
+    onConfiguration: (config) => {
+        writeLog("🔗 Đã kết nối E-Ra");
+        console.log(config);
+    },
+    onValues: (values) => {
+        console.log(values);
+    }
+});
+
+/* ===============================
+   HÀM GIAO DIỆN
+================================= */
+let started = false;
+
+function getTime(){
+    let now = new Date();
+    return now.toLocaleTimeString();
+}
+
+function writeLog(text){
+    let screen = document.getElementById("screen");
+    screen.innerHTML += `<div class="line">[${getTime()}] ${text}</div>`;
+    screen.scrollTop = screen.scrollHeight;
+}
+
+function startSystem(){
+    started = true;
+    document.getElementById("screen").innerHTML = "";
+    writeLog("✅ HỆ THỐNG ĐÃ KHỞI ĐỘNG");
+
+    /* Gửi V3 = 1 */
+    eraWidget.triggerAction("V3", null, {value:1});
+}
+
+function stopSystem(){
+    started = false;
+    writeLog("🛑 HỆ THỐNG ĐÃ DỪNG");
+
+    /* Gửi V3 = 0 */
+    eraWidget.triggerAction("V3", null, {value:0});
+
+    /* Dừng xe */
+    eraWidget.triggerAction("V2", null, {value:0});
+}
+
+function sendMove(code, actionCode, actionText){
+
+    if(!started){
+        alert("Nhấn START trước!");
+        return;
+    }
+
+    /* Gửi V2 */
+    eraWidget.triggerAction("V2", null, {value:code});
+
+    writeLog(`📡 ĐÃ GỬI MÃ ${actionCode}`);
+    writeLog(`🚗 XE THỰC HIỆN LỆNH: ${actionText}`);
+}
+</script>
+
+</body>
+</html>
